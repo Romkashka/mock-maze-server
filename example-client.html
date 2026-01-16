@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Client Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .container {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        #messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #f8f9fa;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        .sent {
+            background-color: #cfe2ff;
+        }
+        .received {
+            background-color: #d1e7dd;
+        }
+        input[type="text"] {
+            width: 70%;
+            padding: 10px;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WebSocket Client</h1>
+        
+        <div id="status" class="status disconnected">Отключено</div>
+        
+        <div>
+            <button id="connectBtn" onclick="connect()">Подключиться</button>
+            <button id="disconnectBtn" onclick="disconnect()" disabled>Отключиться</button>
+            <button onclick="sendTestMessage()">Отправить тестовое сообщение</button>
+        </div>
+        
+        <div>
+            <input type="text" id="messageInput" placeholder="Введите сообщение..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+        
+        <h3>Сообщения:</h3>
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        let ws = null;
+        const serverUrl = 'ws://localhost:5000/ws';
+
+        function connect() {
+            try {
+                ws = new WebSocket(serverUrl);
+                
+                ws.onopen = function(event) {
+                    updateStatus(true);
+                    addMessage('Система', 'Подключено к серверу', 'received');
+                };
+                
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    addMessage('Сервер', JSON.stringify(data, null, 2), 'received');
+                    
+                    // Обработка конкретных типов сообщений
+                    handleMessage(data);
+                };
+                
+                ws.onerror = function(error) {
+                    addMessage('Ошибка', 'Ошибка подключения: ' + error, 'error');
+                    console.error('WebSocket error:', error);
+                };
+                
+                ws.onclose = function(event) {
+                    updateStatus(false);
+                    addMessage('Система', `Соединение закрыто. Код: ${event.code}, Причина: ${event.reason}`, 'received');
+                };
+            } catch (error) {
+                addMessage('Ошибка', 'Не удалось подключиться: ' + error.message, 'error');
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) {
+                return;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(message);
+                addMessage('Вы', message, 'sent');
+                input.value = '';
+            } else {
+                addMessage('Ошибка', 'Соединение не установлено', 'error');
+            }
+        }
+
+        function sendTestMessage() {
+            const testMessage = JSON.stringify({
+                type: 'test',
+                message: 'Hello Server'
+            });
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(testMessage);
+                addMessage('Вы', testMessage, 'sent');
+            } else {
+                addMessage('Ошибка', 'Соединение не установлено', 'error');
+            }
+        }
+
+        function handleMessage(data) {
+            // Обработка конкретных типов сообщений от сервера
+            switch(data.type) {
+                case 'welcome':
+                    console.log('Получено приветственное сообщение:', data.message);
+                    break;
+                case 'response':
+                    console.log('Получен ответ на тестовый запрос:', data.message);
+                    break;
+                case 'echo':
+                    console.log('Получено эхо сообщение:', data.message);
+                    break;
+                default:
+                    console.log('Получено сообщение неизвестного типа:', data);
+            }
+        }
+
+        function updateStatus(connected) {
+            const statusDiv = document.getElementById('status');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            
+            if (connected) {
+                statusDiv.textContent = 'Подключено';
+                statusDiv.className = 'status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+            } else {
+                statusDiv.textContent = 'Отключено';
+                statusDiv.className = 'status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+            }
+        }
+
+        function addMessage(sender, message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+            
+            const time = new Date().toLocaleTimeString();
+            messageDiv.innerHTML = `<strong>[${time}] ${sender}:</strong><br><pre>${message}</pre>`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>
