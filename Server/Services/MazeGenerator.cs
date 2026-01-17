@@ -104,13 +104,13 @@ public class MazeGenerator
         var exitCol = size - 1;
 
         // Убираем стену снизу или справа для выхода
-        maze[exitRow][exitCol].SetWall(Direction.Down, false);
         maze[exitRow][exitCol].SetWall(Direction.Right, false);
 
         return new ExitInfo
         {
             Row = exitRow,
-            Col = exitCol
+            Col = exitCol,
+            Direction =  Direction.Right
         };
     }
 }

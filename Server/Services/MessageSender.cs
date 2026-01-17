@@ -9,6 +9,7 @@ public class MessageSender(ILogger<MessageController> logger, WebSocketConnectio
 
     public async Task SendMessage(string message)
     {
+        _logger.LogInformation($"Sending message: {message}");
         await _connectionManager.SendToAllAsync(message);
             
         var connectionCount = _connectionManager.GetConnectionCount();

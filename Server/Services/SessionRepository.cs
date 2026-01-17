@@ -16,6 +16,9 @@ public class SessionRepository(MazeGenerator mazeGenerator)
         
         session.Players.Add(PlayerInfo.CreateRandom(5, session.Maze));
 
+        session.Players.Add(PlayerInfo.CreateRandom(3));
+        session.Players.Add(PlayerInfo.CreateRandom(5));
+        session.Players.Add(PlayerInfo.CreateRandom(5));
         session.Players.Add(PlayerInfo.CreateRandom(5));
         session.Players.Add(PlayerInfo.CreateRandom(5));
         session.Players.Add(PlayerInfo.CreateRandom(5));

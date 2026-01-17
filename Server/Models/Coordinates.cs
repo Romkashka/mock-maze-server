@@ -1,5 +1,8 @@
-﻿namespace Server.Models;
+﻿using System.Text.Json.Serialization;
 
+namespace Server.Models;
+
+[JsonConverter(typeof(CoordinatesJsonConverter))]
 public record Coordinates(int Row, int Column)
 {
     public static Coordinates operator +(Coordinates a, Coordinates b)

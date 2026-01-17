@@ -4,16 +4,14 @@ using Server.MessageProcessing;
 
 namespace Server.Services;
 
-public class WebSocketHandler
+public class WebSocketHandler(
+    MessageProcessor messageProcessor,
+    WebSocketConnectionManager connectionManager,
+    MessageSender messageSender)
 {
-    private readonly MessageProcessor _messageProcessor;
-    private readonly WebSocketConnectionManager _connectionManager;
-
-    public WebSocketHandler(MessageProcessor messageProcessor, WebSocketConnectionManager connectionManager)
-    {
-        _messageProcessor = messageProcessor;
-        _connectionManager = connectionManager;
-    }
+    private readonly MessageProcessor _messageProcessor = messageProcessor;
+    private readonly WebSocketConnectionManager _connectionManager = connectionManager;
+    private readonly MessageSender _messageSender = messageSender;
 
     public async Task HandleAsync(WebSocket webSocket)
     {
@@ -42,8 +40,9 @@ public class WebSocketHandler
 
                     foreach (var response in responses)
                     {
-                        var responseBytes = Encoding.UTF8.GetBytes(response);
-                        await webSocket.SendAsync(new ArraySegment<byte>(responseBytes), WebSocketMessageType.Text, true, CancellationToken.None);
+                        await _messageSender.SendMessage(response);
+                        // var responseBytes = Encoding.UTF8.GetBytes(response);
+                        // await webSocket.SendAsync(new ArraySegment<byte>(responseBytes), WebSocketMessageType.Text, true, CancellationToken.None);
                     }
                 }
                 else if (result.MessageType == WebSocketMessageType.Close)

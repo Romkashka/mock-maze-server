@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Server.Controllers.Models;
 using Server.Services;
 
 namespace Server.Controllers;
@@ -43,6 +45,33 @@ public class MessageController : ControllerBase
     {
         var count = _connectionManager.GetConnectionCount();
         return Ok(new { connections = count });
+    }
+
+    [HttpPost("ControlsAvailability")]
+    public async Task<IActionResult> ControlsAvailability([FromBody] ControlsAvailabilityRequest request)
+    {
+        var isEnabled = request.IsEnabled ? "Enabled" : "Disabled";
+        var message = new
+        {
+            MessageType = "ControlsAvailability",
+            State = isEnabled,
+        };
+        
+        try
+        {
+            await _messageSender.SendMessage(JsonSerializer.Serialize(message));
+
+            return Ok(new 
+            { 
+                success = true, 
+                message = "Message sent successfully"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error sending message");
+            return StatusCode(500, new { error = "Failed to send message", details = ex.Message });
+        }
     }
 }
 

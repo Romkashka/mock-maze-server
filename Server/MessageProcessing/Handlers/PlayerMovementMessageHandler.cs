@@ -27,7 +27,7 @@ public class PlayerMovementMessageHandler(
             throw new InvalidCastException($"Cant parse message {messageString}");
         }
 
-        var coordinatesDiff = message.MovementDirection switch
+        var coordinatesDiff = message.Payload.Direction switch
         {
             Direction.Left => new Coordinates(0, -1),
             Direction.Right => new Coordinates(0, 1),
@@ -39,18 +39,32 @@ public class PlayerMovementMessageHandler(
         var player = session.Players[0];
         var currentCell = session.Maze.CellAt(player.Coordinates);
 
-        if (currentCell.HasWall(message.MovementDirection))
+        if (currentCell.HasWall(message.Payload.Direction))
         {
             var response = new { MessageType = "MovementResult", Result = false };
             return [JsonSerializer.Serialize(response)];
         }
+
+        player.AddPathNode(player.Coordinates, message.Payload.Direction);
         
-        player.AddPathNode(player.Coordinates, message.MovementDirection);
-        
+        var exit = session.Players[0].KnownMaze.Exit;
+
+        if (exit.Col == session.Players[0].Coordinates.Column && exit.Row == session.Players[0].Coordinates.Row &&
+            exit.Direction == message.Payload.Direction)
+        {
+            var movementResponse = new { MessageType = "MovementResult", Result = false };
+            var gameResultResponse = new { MessageType = "GameResult", Result = "Win" };
+            return 
+            [
+                JsonSerializer.Serialize(movementResponse),
+                JsonSerializer.Serialize(gameResultResponse)
+            ];
+        }
+
         var resultingCoordinates = player.Coordinates + coordinatesDiff;
         player.Coordinates = resultingCoordinates;
-        
-        var oppositeDirection = message.MovementDirection switch
+
+        var oppositeDirection = message.Payload.Direction switch
         {
             Direction.Left => Direction.Right,
             Direction.Right => Direction.Left,
@@ -58,7 +72,7 @@ public class PlayerMovementMessageHandler(
             Direction.Down => Direction.Up,
             _ => throw new ArgumentOutOfRangeException()
         };
-        
+
         player.AddPathNode(player.Coordinates, oppositeDirection);
 
         return 
@@ -71,8 +85,13 @@ public class PlayerMovementMessageHandler(
 
     private class Message
     {
-        [JsonPropertyName("MessageType")] public string MessageType { get; set; }
+        public string MessageType { get; set; }
 
-        [JsonPropertyName("Direction")] public Direction MovementDirection { get; set; }
+        public Payload Payload { get; set; }
+    }
+
+    private class Payload
+    {
+        public Direction Direction { get; set; }
     }
 }

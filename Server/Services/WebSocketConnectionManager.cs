@@ -18,7 +18,7 @@ public class WebSocketConnectionManager
     public void RemoveConnection(string connectionId)
     {
         _connections.TryRemove(connectionId, out _);
-    }
+    } 
 
     public async Task SendToAllAsync(string message)
     {
@@ -32,7 +32,8 @@ public class WebSocketConnectionManager
                 tasks.Add(connection.Value.SendAsync(
                     new ArraySegment<byte>(bytes),
                     WebSocketMessageType.Text,
-                    true,
+          
+                     true,
                     CancellationToken.None));
             }
             else
